@@ -64,13 +64,18 @@ def main():
     requests = {
         r["no"]: r for name in ("requests.json", "requests_v2.json") for r in json.loads(read(name))
     }
-    scored, alarm = saved("runs.jsonl") + saved("runs_v2.jsonl"), saved("alarm.jsonl")
+    scored = saved("runs.jsonl") + saved("runs_v2.jsonl")
+    alarm, video = saved("alarm.jsonl"), saved("video.jsonl")
     wrong = {}
-    for run in scored + alarm:
+    for run in scored + alarm + video:
         marks, same = replay(run, requests[run["request"]])
         if not same or any(marks[k] != run[k] for k in MARKS):
             wrong[run["run_id"]] = run
-    for runs, label in ((scored, "runs"), (alarm, "alarm runs (not scored)")):
+    for runs, label in (
+        (scored, "runs"),
+        (alarm, "alarm runs (not scored)"),
+        (video, "video runs (not scored)"),
+    ):
         different = sum(run["run_id"] in wrong for run in runs)
         print(
             f"Replayed {len(runs)} {label} without the AI. "

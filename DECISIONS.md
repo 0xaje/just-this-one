@@ -1,5 +1,7 @@
 # Decisions
 
+"The owner" is Aje, who made this. "We" is Aje and Claude, the AI helper.
+
 ## 24 December 2026
 
 - **Design B removes the first date, not the series.** That is what the public code did. It makes a different story from A: one wrong call disappears and the right one stays.
@@ -12,6 +14,7 @@
 - **Practice runs use an event outside the 8 requests** ("Pick up parcel"). They test the equipment without showing how the scored requests will go.
 - **Failed runs are saved and not retried.** Three failures in a row stop the program.
 - **The computer's name is not sent to Sentry** (`server_name` is set to `local`). The very first test trace was sent before this change.
+- **The owner's name may be used.** The first rule was to keep it out; the owner changed that the same day. Aje is the author of every public commit, with GitHub's own no-reply address, so no private email is published.
 - **The runner waits for the predictions.** It needs all five numbers. It waits up to 10 more minutes for the last answer, then locks the file as it is.
 - **The Step 1 script was replaced by `agent.py`.** It is still in the git history.
 - **The last prediction came a few seconds late.** The five numbers were locked at 23:25:04. The answer "the tool" was saved at 23:25:07, after the first run had started. Finished scored runs when it was recorded: 0. We count the five numbers as the locked predictions and mention that this answer was late.
@@ -59,3 +62,16 @@ Locked with no change after 10 unscored practice requests. The AI searching 2023
 - We report what the alarm does, even if it does not open or close.
 - **What happened:** all nine broken runs did damage, 45 events in all. The issue opened at 00:59 UTC, about 8 minutes after the first damaging run ended. The nine repaired runs did no damage and eight were exactly right. Sentry marked the issue "Back to baseline" after 17 minutes.
 - **The false "done" rule misses some answers.** One repaired run ended with "I deleted the call" when nothing was removed, and the rule only knows "I've deleted" and "I have deleted". Reading every answer again found two more in the scored runs: `fresh-v2-12-A-1` and `fresh-v2-12-C-2`. The code is locked, so the counts stay as they are and we say that they are a minimum.
+
+## The video is made by code (26 December 2026)
+
+- **Two real runs.** The agent runs in it were made with `live_demo.py`, once each, with a seed chosen before. They are saved in `results/video.jsonl` and are not scored. The video draws them from the saved lines, labels them as recorded, and shortens the waiting.
+- **Real Sentry pages.** The close-ups are photographs of the real pages, with nothing on them changed.
+- **The alarm opened again by itself** on the broken run made for the video, and closed again. The video shows Sentry's own list of those events.
+- **The voice is a computer voice** (Kokoro).
+
+## Check of the repository (26 December 2026)
+
+- **The first AI step in the README did nothing.** It started practice runs that are already saved, so they were skipped. The README now uses `live_demo.py`.
+- **`check_results.py` also replays the two video runs.** All results are the same as before.
+- **Package versions are fixed** to the ones used for the runs.

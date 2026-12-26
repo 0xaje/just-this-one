@@ -53,7 +53,7 @@ DESIGNS = [
         "detail": "The series has its own, separate ID.",
         "source": "gmail-mcp, calendar_delete_event",
         "url": "https://glama.ai/mcp/servers/RonildoBraga/gmail-mcp/tools/calendar_delete_event",
-        "state": "(the current design, with no bug reported in what we read)",
+        "state": "(the current design, with no bug reported in what I read)",
     },
     {
         "id": "E",
@@ -61,7 +61,7 @@ DESIGNS = [
         "detail": "Removing the whole series is a separate switch, off by default.",
         "source": "mcp-ical, pull request 18",
         "url": "https://github.com/Omar-V2/mcp-ical/pull/18",
-        "state": "(a proposal, not merged when we read it)",
+        "state": "(a proposal, not merged when I read it)",
     },
 ]
 

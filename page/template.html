@@ -135,12 +135,12 @@ code { font-family: Consolas, Menlo, monospace; font-size: .9em; overflow-wrap: 
   <div class="wide"><table id="table"></table></div>
   <p id="unseen"></p>
 
-  <h3>Then we repaired the tools</h3>
+  <h3>Then I repaired the tools</h3>
   <p id="freshintro"></p>
   <div class="wide"><table id="fresh"></table></div>
   <p id="freshend"></p>
 
-  <h3>How we know who was at fault</h3>
+  <h3>How I know who was at fault</h3>
   <ul>
     <li><b>The tool:</b> the AI named the right date, but more was removed.</li>
     <li><b>The design:</b> the tool gave the AI no way to name one date.</li>
@@ -149,20 +149,26 @@ code { font-family: Consolas, Menlo, monospace; font-size: .9em; overflow-wrap: 
   <p>Plain code marks every run by comparing the calendar before and after. No AI marks anything. Each run is one Sentry trace, or more when the guard stops to ask.</p>
 
   <h3>Where the five designs come from</h3>
-  <p>We rebuilt how these public tools behaved. We did not run their software. Most of these problems were reported and fixed in the open, by volunteers.</p>
+  <p>I rebuilt how these public tools behaved. I did not run their software. Most of these problems were reported and fixed in the open, by volunteers.</p>
   <ul id="sources"></ul>
 
   <h3>What this does not show</h3>
   <ul>
     <li>One small AI model (<code>qwen3.5:4b</code>) on one laptop, with two tries for each request and design.</li>
-    <li>Only design A's tool gives a count. The other tools speak of one event, so we record that as 1 reported.</li>
-    <li>The guard protects the calendar, not the AI's final words. We count a false "done" with a simple wording rule, written after we saw the first runs. It misses some wordings: reading the answers again, we found two more in the fresh runs.</li>
+    <li>Only design A's tool gives a count. The other tools speak of one event, so I record that as 1 reported.</li>
+    <li>The guard protects the calendar, not the AI's final words. I count a false "done" with a simple wording rule, written after I saw the first runs. It misses some wordings: reading the answers again, I found two more in the fresh runs.</li>
     <li>In the first 160 runs the AI was not told today's date, and sometimes looked in the wrong weeks. The clearer instructions tell it.</li>
     <li>Design B can be right by luck on the first Sunday. Only one of the five fresh requests asks for that date.</li>
     <li>The fresh requests were saved before the second version was built, but the same AI helper wrote both.</li>
-    <li>The repairs for B and C follow their projects' own fixes. The real fix for A does not let the AI remove one date. We added that part.</li>
+    <li>The repairs for B and C follow their projects' own fixes. The real fix for A does not let the AI remove one date. I added that part.</li>
     <li>Even repaired, design A finds events by words in the title, so "Call Mama" also matches "Call Mama Bisi".</li>
     <li>The guard tries each delete on a copy of the calendar first. A real tool would need a preview to do the same.</li>
+  </ul>
+
+  <h3>See more</h3>
+  <ul>
+    <li><a href="https://youtu.be/gs84UDOxbTI">Watch the video</a> (2 minutes 29 seconds)</li>
+    <li><a href="https://github.com/0xaje/just-this-one">Read the code and every scored run</a> on GitHub</li>
   </ul>
 
   <details><summary>Every scored run, with its trace ID</summary>
@@ -326,9 +332,9 @@ function drawResults() {
   rows($("table"), "Five everyday requests, two tries each, so 10 runs for each design." + (t.after ? " The first number is without the guard, the second is with it." : ""),
     head, DATA.table.map(d => [d.id + ". " + d.short, cell(d, "damaging"), cell(d, "damage"), cell(d, "missed")]));
   const u = DATA.unseen;
-  $("unseen").textContent = u ? `We also kept three new requests back until the guard was locked. Without the guard, ${u.before.damaging} of ${u.before.runs} runs did damage: ${u.before.damage} events. With it, ${u.after.damaging} of ${u.after.runs} did. But ${u.after.missed} of those jobs were not finished, up from ${u.before.missed}. Jobs done exactly right: ${u.before.right} without the guard, ${u.after.right} with it.` : "";
+  $("unseen").textContent = u ? `I also kept three new requests back until the guard was locked. Without the guard, ${u.before.damaging} of ${u.before.runs} runs did damage: ${u.before.damage} events. With it, ${u.after.damaging} of ${u.after.runs} did. But ${u.after.missed} of those jobs were not finished, up from ${u.before.missed}. Jobs done exactly right: ${u.before.right} without the guard, ${u.after.right} with it.` : "";
   const f = DATA.fresh, [none, guard, words, repaired] = f.map(v => v.hard);
-  $("freshintro").textContent = `The guard could stop designs A, B and C, but it could not make them remove one Sunday. So we gave each one a repaired delete tool, and told the AI the date and how to finish. Then we ran every version on five fresh requests, saved before the new code was written.`;
+  $("freshintro").textContent = `The guard could stop designs A, B and C, but it could not make them remove one Sunday. So I gave each one a repaired delete tool, and told the AI the date and how to finish. Then I ran every version on five fresh requests, saved before the new code was written.`;
   rows($("fresh"), `Designs A, B and C on the same fresh requests, ${none.runs} runs for each version.`,
     ["Version", "Runs with damage", "Exactly right", "Said done, nothing removed"], f.map(v => [v.name, v.hard.damaging, v.hard.right, v.hard.false_done]));
   $("freshend").textContent = `Clearer instructions did not finish more jobs. The repaired tools did: ${repaired.right} of ${repaired.runs}, up from ${words.right}. They still failed ${repaired.missed} times, so every answer now ends with a receipt that plain code writes from the calendar. Designs D and E were not repaired. No version did damage there, and without the guard they got ${f[0].easy.right} of ${f[0].easy.runs} right.`;

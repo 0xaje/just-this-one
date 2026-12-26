@@ -1,0 +1,216 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Just This One: video scenes</title>
+<!-- render.js opens this page and calls draw(seconds) once for every frame. -->
+<style>
+:root { --wall:#28514f; --deep:#1d3f3d; --ink:#16211f; --soft:#52615e; --rule:#cbd5d2; --sunday:#c3271b; --light:#e4efec; --gold:#ffd257; --num:"Bahnschrift","Arial Narrow",sans-serif; }
+* { box-sizing:border-box; margin:0; }
+body { width:1920px; height:1080px; overflow:hidden; background:var(--wall); color:var(--light); font:34px/1.4 "Segoe UI",sans-serif; }
+#stage, .full { position:absolute; inset:0; }
+#cap { position:absolute; left:0; right:0; bottom:44px; text-align:center; }
+#cap span { display:inline-block; max-width:1700px; text-wrap:balance; background:#102625; color:#fff; padding:12px 30px 15px; font-size:40px; line-height:1.3; }
+.note { position:absolute; top:40px; right:80px; font-size:32px; color:var(--light); }
+h1 { color:#fff; font-weight:600; font-size:66px; line-height:1.18; letter-spacing:-.01em; }
+.cal { position:absolute; background:#fff; color:var(--ink); border-top:22px solid var(--deep); box-shadow:0 26px 52px rgb(0 0 0/.3); display:grid; grid-template-columns:repeat(4,1fr); }
+.day { height:310px; padding:18px 22px; border-right:1px solid var(--rule); border-bottom:1px solid var(--rule); position:relative; }
+.day i { font-style:normal; font-size:30px; color:var(--soft); display:block; }
+.day b { font:700 112px/1 var(--num); color:var(--sunday); display:block; }
+.day p { position:absolute; left:22px; right:22px; bottom:16px; border-top:1px solid var(--rule); padding-top:8px; font-size:33px; line-height:1.25; height:100px; }
+.day p strong { font-weight:600; display:block; }
+.day.on { box-shadow:inset 0 0 0 7px var(--ink); }
+.bubble { position:absolute; background:#fff; color:var(--ink); padding:34px 40px; font-size:42px; line-height:1.42; }
+.bubble small { display:block; color:var(--soft); font-size:32px; margin-bottom:8px; }
+.sheet { position:absolute; left:610px; top:110px; width:700px; height:760px; background:#fff; color:var(--ink); border-top:26px solid var(--deep); box-shadow:0 26px 52px rgb(0 0 0/.3); padding:44px 56px; }
+.sheet i { font-style:normal; font-size:36px; color:var(--soft); }
+.sheet b { display:block; font:700 330px/1 var(--num); color:var(--sunday); }
+.sheet p { position:absolute; left:56px; right:56px; bottom:50px; border-top:2px solid var(--rule); padding-top:22px; font-size:48px; height:150px; }
+.shot { position:absolute; overflow:hidden; background:#2b2930; box-shadow:0 22px 48px rgb(0 0 0/.35); }
+.shot img { position:absolute; max-width:none; }
+.mark { position:absolute; border:5px solid var(--gold); }
+.head { position:absolute; left:80px; top:26px; color:#fff; font-size:50px; font-weight:600; line-height:1.3; }
+.big { font:700 150px/1 var(--num); color:#fff; display:block; }
+.term { position:absolute; background:#0f1c1b; color:#d9e6e3; font:27px/1.45 Consolas,monospace; padding:30px 36px; box-shadow:0 22px 48px rgb(0 0 0/.35); overflow:hidden; }
+.term div { display:grid; grid-template-columns:7.4em 1fr; margin-bottom:.45em; overflow-wrap:anywhere; }
+.term u { text-decoration:none; color:#8fb3ad; }
+.term em { font-style:normal; color:var(--gold); }
+.dots { position:absolute; display:grid; grid-template-columns:repeat(10,1fr); gap:16px; }
+.dots span { height:86px; background:#4f7a77; }
+.dots span.bad { background:#ff7a66; box-shadow:inset 0 0 0 6px #fff; }
+.row { position:absolute; left:200px; width:1520px; display:grid; grid-template-columns:230px 1fr; align-items:center; border-top:2px solid rgb(255 255 255/.25); padding:20px 0; font-size:44px; color:#fff; }
+.row small { display:block; font-size:38px; color:var(--light); }
+</style>
+<div id="stage"></div>
+<div id="cap"></div>
+<script>
+let T, LIVE;
+const E = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+const ease = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+const between = (a, b, k) => a + (b - a) * k;
+const DAYS = [["January", 3], ["January", 10], ["January", 17], ["January", 24], ["January", 31], ["February", 7], ["February", 14], ["February", 21]];
+
+// How strongly each Sunday's call shows is a function, so calls can leave one by one.
+const calendar = (style, plan, on = -1) => `<div class="cal" style="${style}">` + DAYS.map(([m, d], i) =>
+  `<div class="day${i === on ? " on" : ""}"><i>${m}</i><b>${d}</b><p><span style="opacity:${plan(i).toFixed(2)}"><strong>Call Mama</strong>4:00</span></p></div>`).join("") + `</div>`;
+// One still frame with a Sentry picture inside it. The camera moves the picture, never the frame.
+// A view is [left, top, width] on the 1280 by 800 screen. Its height follows from the frame, so
+// nothing can stretch. Marks are placed on the picture, so they move with it.
+const FRAME = { x: 80, y: 110, w: 1760, h: 820 };
+function camera(file, views, t, marks = [], opacity = 1) {
+  let view = views[0][1];
+  for (const [start, next, takes = 1.1] of views.slice(1)) {
+    const k = ease((t - start) / takes);
+    if (k <= 0) break;
+    const w = view[2] * Math.pow(next[2] / view[2], k);                  // an even zoom, not a jump at the end
+    const m = view[2] === next[2] ? k : (view[2] - w) / (view[2] - next[2]);
+    view = [between(view[0], next[0], m), between(view[1], next[1], m), w];
+  }
+  const z = FRAME.w / view[2], n = v => v.toFixed(2);
+  return `<div class="shot" style="left:${FRAME.x}px;top:${FRAME.y}px;width:${FRAME.w}px;height:${FRAME.h}px;opacity:${n(opacity)}">`
+    + `<img src="shots/${file}.png" style="width:${n(1280 * z)}px;height:${n(800 * z)}px;left:${n(-view[0] * z)}px;top:${n(-view[1] * z)}px">`
+    + marks.map(([from, x, y, w, h, until = 1e9]) => `<div class="mark" style="left:${n((x - view[0]) * z)}px;top:${n((y - view[1]) * z)}px;width:${n(w * z)}px;height:${n(h * z)}px;opacity:${n(ease((t - from) / .3) * (1 - ease((t - until) / .3)))}"></div>`).join("")
+    + `</div>`;
+}
+const head = text => `<div class="head">${text}</div>`;
+const WIDE = [74, 0, 1206];
+const show = (k, html) => k > 0 ? `<div class="full" style="opacity:${ease(k).toFixed(2)}">${html}</div>` : "";
+
+function terminal(run, seconds) {
+  // The same lines the run printed, in the same order. Only the waiting is shorter.
+  let html = "";
+  LIVE[run].lines.forEach((l, i, all) => {
+    if (seconds < i * .72) return;
+    if (l.text === "thinking..." && seconds >= (i + 1) * .72) return;
+    let text = E(l.text);
+    if (l.who === "tool" && text.length > 150) text = text.replace(/"results".*/s, "...");
+    if (l.who === "tool" && l.text.includes('"events"')) text = '{"events": [ Call Mama, 2027-01-17 16:00 ], "total_found": 1}';
+    text = text.replace(/("deleted_count": 1|"scope": "occurrence"|really removed \d)/g, "<em>$1</em>");
+    html += `<div><u>${l.t.toFixed(1)}s ${l.who === "AI calls" ? "call" : l.who === "calendar" ? "count" : l.who === "receipt" ? "check" : l.who}</u><span>${text}</span></div>`;
+  });
+  return `<div class="term" style="left:80px;top:110px;width:1760px;height:820px;font-size:37px">${html}</div>`;
+}
+
+const SCENES = {
+  story(t, at) {
+    const k = ease((t - at(2)) / .6);
+    const x = between(330, 90, k), w = between(1260, 1060, k);
+    return `<div class="note">Tolu and Mama are invented. The bug is real.</div>`
+      + calendar(`left:${x.toFixed(1)}px;top:130px;width:${w.toFixed(1)}px`, () => 1, t > at(1) ? 2 : -1)
+      + show((t - at(2) - .55) / .4, `<div class="bubble" style="left:1210px;top:240px;width:620px"><small>Tolu asks his AI</small>${E(LIVE.broken.lines[0].text)}</div>`);
+  },
+  answer(t, at) {
+    return calendar("left:90px;top:130px;width:1060px", i => 1, 2)
+      + `<div class="bubble" style="left:1210px;top:180px;width:620px"><small>The AI answers</small>I have deleted the call with Mama on Sunday 17 January 2027. ${t > at(1) ? "<strong style='font-weight:600;background:#ffe9a6'>All other Sunday calls remain in your calendar.</strong>" : "All other Sunday calls remain in your calendar."}</div>`
+      + `<div style="position:absolute;left:1210px;top:660px;font-size:34px;width:620px;text-wrap:balance">The AI's exact words, from a recorded run.</div>`;
+  },
+  empty(t, at) {
+    const next = t > at(2) - .15;
+    return `<div class="sheet"><i>January</i><b>${next ? 10 : 3}</b><p>4:00</p></div>`;
+  },
+  gone(t, at) {
+    return calendar("left:90px;top:130px;width:1060px", i => 1 - ease((t - at(0) - i * .13) / .35))
+      + show((t - at(0) - .5) / .5, `<div style="position:absolute;left:1240px;top:190px;width:600px"><div style="font-size:38px">Asked to remove</div><span class="big">1</span><div style="font-size:38px;margin-top:44px">Really removed</div><span class="big" style="color:#ff9c8c;font-size:260px">8</span></div>`);
+  },
+  who(t, at) {
+    const k = (t - at(1) - 1.5) / .5;
+    return (k < 1 ? `<h1 style="position:absolute;left:200px;top:330px;font-size:104px;opacity:${(1 - ease(k)).toFixed(2)}">Was it the AI,<br>or the tool?</h1>` : "")
+      + show(k, head("The Sentry trace") + camera("trace-input", [[0, WIDE], [at(1) + 2.9, [88, 214, 720]]], t));
+  },
+  proof(t, at) {
+    if (t >= at(3) - .2) {
+      const fact = (i, x, label, value, colour) => `<div style="position:absolute;left:${x}px;top:170px;width:560px"><div style="font-size:46px;color:#fff">${label}</div><span class="big" style="font-size:250px;margin-top:20px;color:${colour}">${value}</span></div>`;
+      return show((t - at(3) + .2) / .4, fact(0, 80, "The AI asked for", "1", "#fff") + fact(1, 700, "The tool said", "1", "#fff") + fact(2, 1320, "Really gone", "8", "#ff9c8c")
+        + `<h1 style="position:absolute;left:80px;top:640px;font-size:76px">The AI was right about the day.<br>The tool deleted them all.</h1>`);
+    }
+    const out = ease((t - at(1) + .3) / .4), fields = ease((t - at(2) + .3) / .4);
+    const title = t < at(1) - .1 ? "1. The AI asked for 17 January only" : t < at(2) - .1 ? "2. The tool said “1 deleted”" : "3. My code counted: 8 changed";
+    const panel = [795, 460, 474];
+    return head(title)
+      + camera("trace-input", [[0, [88, 214, 720]], [at(0) - .3, panel, 1.3]], t, [[at(0) + 1.3, 848, 544, 206, 38]])
+      + (out > 0 ? camera("trace-output", [[0, panel], [at(1) - .1, [795, 505, 474], .8]], t, [[at(1) + .8, 848, 577, 136, 21]], out) : "")
+      + (fields > 0 ? camera("trace-fields", [[0, [795, 411, 474]]], t, [[at(2) + 1.1, 806, 536, 409, 23]], fields) : "");
+  },
+  live1(t, at) {
+    const k = ease((t - at(2) - 1.0) / .5);
+    return (k < 1 ? `<div style="opacity:${(1 - k).toFixed(2)}">` + head("A real run, recorded. Waiting shortened, long replies cut.") + terminal("broken", t - at(0) + .4) + `</div>` : "")
+      + show(k, head("The trace of that run") + camera("live-trace", [[0, WIDE], [at(2) + 2.2, [88, 248, 560], 1.2]], t, [[at(2) + 3.4, 176, 429, 362, 21]]));
+  },
+  tests(t, at) {
+    const bad = LIVE.fifty, n = t < at(1) + 1.2 ? 0 : Math.ceil((t - at(1) - 1.2) / .06), red = ease((t - at(2)) / .3) > 0;
+    if (t < at(1)) return `<div style="position:absolute;left:200px;top:260px;width:1500px"><h1>nextcloud-mcp-server, issue 1499</h1><p style="margin-top:34px;font-size:44px">A calendar tool that AI assistants use removed a whole series. The volunteers who make it found the problem in public, and fixed it.</p><p style="margin-top:34px;font-size:40px">github.com/cbcoutinho/nextcloud-mcp-server/issues/1499</p></div>`;
+    return `<h1 style="position:absolute;left:200px;top:90px">${red ? "21 of 50 tests did damage" : "5 tools, 50 tests"}</h1>`
+      + `<div class="dots" style="left:200px;top:230px;width:1520px">` + bad.map((b, i) => `<span class="${b && red ? "bad" : ""}" style="opacity:${i < n ? 1 : .12}"></span>`).join("") + `</div>`
+      + `<div style="position:absolute;left:200px;top:775px;font-size:38px">I rebuilt how the tools behave. I did not run their software.</div>`;
+  },
+  fault(t, at) {
+    const row = (i, n, a, b) => show((t - at(0) - i * .55) / .35, `<div class="row" style="top:${250 + i * 195}px"><span class="big">${n}</span><span>${a}<small>${b}</small></span></div>`);
+    return `<h1 style="position:absolute;left:200px;top:100px">Where was the fault?</h1>`
+      + row(0, 12, "The tool's design", "It cannot safely remove just one Sunday")
+      + row(1, 5, "The tool's reply", "It said 1 was deleted, and removed the whole series")
+      + row(2, 4, "The AI", "It asked to delete more than Tolu wanted");
+  },
+  guard(t, at) {
+    if (t < at(1) - .1) return `<h1 style="position:absolute;left:200px;top:180px">The guard</h1>`
+      + `<div class="bubble" style="left:200px;top:310px;width:1200px"><small>Before it deletes, it counts</small>This would remove 8 calls, not 1.${t > at(0) + 2.6 ? "<br><strong style='font-weight:600'>Nothing is deleted. The AI must ask Tolu first.</strong>" : ""}</div>`
+      + `<div style="position:absolute;left:200px;top:660px;font-size:38px">In my own words. The code is in guard.py.</div>`;
+    return `<div style="position:absolute;left:200px;top:210px;width:760px"><div style="font-size:42px">Tests with damage, out of 80</div><span class="big" style="font-size:240px;margin-top:30px">37 → 0</span></div>`
+      + show((t - at(1) - 1.5) / .4, `<div style="position:absolute;left:1120px;top:210px;width:700px"><div style="font-size:42px">Jobs not finished, out of 80</div><span class="big" style="font-size:240px;margin-top:30px;color:#ff9c8c">44</span></div>`);
+  },
+  repair(t, at) {
+    const k = (t - at(1)) / .4;
+    if (k <= 0) return `<h1 style="position:absolute;left:200px;top:250px;font-size:76px">The guard, plus clearer instructions</h1><div style="position:absolute;left:200px;top:460px;font-size:46px;color:#fff">Jobs done right, out of 30<span class="big" style="font-size:240px;margin-top:20px">9 → 7</span></div>`;
+    return show(k, `<h1 style="position:absolute;left:200px;top:170px">The repaired tool can remove one date</h1>`
+      + `<div class="term" style="left:200px;top:330px;width:1520px;font-size:40px;line-height:1.6;white-space:pre">bulk_delete_events(\n    title_contains = "Mama",\n    start_date = "2027-01-17",\n    end_date   = "2027-01-17",\n    <em>scope      = "occurrence"</em>\n)</div>`);
+  },
+  live2(t, at) {
+    const k = ease((t - at(1) + .3) / .4);
+    return (k < 1 ? `<div style="opacity:${(1 - k).toFixed(2)}">` + head("A real run, recorded. Waiting shortened, long replies cut.") + terminal("repaired", (t - at(0) + .4) * 1.6) + `</div>` : "")
+      + show(k, calendar("left:90px;top:130px;width:1060px", i => i === 2 ? 1 - ease((t - at(1) - .4) / .6) : 1, 2)
+        + `<div class="bubble" style="left:1210px;top:180px;width:620px"><small>The AI answers</small>I've cancelled the call with Mama on Sunday, January 17th. <strong style="font-weight:600;background:#ffe9a6">All other Sunday calls remain untouched.</strong></div>`
+        + `<div style="position:absolute;left:1210px;top:660px;font-size:34px;width:620px;text-wrap:balance">The AI's exact words. One more polite sentence is cut.</div>`);
+  },
+  release(t, at) {
+    const k = ease((t - at(1) - 1.3) / .6);
+    return head("Jobs done exactly right, by release")
+      + (k < 1 ? camera("release", [[0, WIDE], [at(0) + .6, [424, 409, 836], 1.2]], t, [[at(1) - .2, 436, 659, 812, 44]], 1 - k) : "")
+      + show((t - at(1) - 1.3) / .6, `<div style="position:absolute;left:200px;top:270px"><div style="font-size:46px;color:#fff">Broken tools</div><span class="big" style="font-size:300px">11</span><div style="font-size:42px">of 30</div></div>`)
+      + show((t - at(1) - 3.2) / .5, `<div style="position:absolute;left:980px;top:270px"><div style="font-size:46px;color:#fff">Repaired tools, with the guard</div><span class="big" style="font-size:300px;color:var(--gold)">23</span><div style="font-size:42px">of 30, and no damage</div></div>`);
+  },
+  alarm(t, at) {
+    const list = [920, 428, 360];
+    const title = t < at(1) - .1 ? "The alarm" : t < at(2) - .1 ? "Broken tools ran: opened" : t < at(3) - .1 ? "Repaired tools ran: closed by itself" : "The video's broken run: opened again";
+    return head(title) + camera("alarm", [[0, WIDE], [at(0) + .9, list, 1.5]], t, [
+      [at(1) + 1.3, 987, 531, 226, 46, at(2) - .1],
+      [at(2) + .3, 987, 503, 140, 25, at(3) - .1],
+      [at(3) + .3, 987, 473, 170, 25],
+    ]);
+  },
+  lesson(t, at) {
+    return `<h1 style="position:absolute;left:200px;top:300px;font-size:92px">A guard can stop the harm.</h1>`
+      + show((t - at(0) - 1.9) / .4, `<h1 style="position:absolute;left:200px;top:450px;font-size:92px;width:1500px;color:var(--gold)">A better tool lets the AI<br>finish the job.</h1>`);
+  },
+  end(t, at) {
+    const k = ease((t - at(1) - 1.5) / .5);
+    return `<div style="opacity:${(1 - k).toFixed(2)}"><div class="sheet"><i>January</i><b>24</b><p>4:00${t > at(1) - .1 ? "<br><strong style='font-weight:600'>Call Mama</strong>" : ""}</p></div></div>`
+      + show(k, `<h1 style="position:absolute;left:200px;top:250px;font-size:130px">Just This One</h1><div style="position:absolute;left:200px;top:450px;font-size:46px;color:#fff;line-height:1.6">Skip one Sunday yourself: 0xaje.github.io/just-this-one<br>The code: github.com/0xaje/just-this-one</div><div style="position:absolute;left:200px;top:660px;font-size:36px">The story is invented. The bug is real.</div>`);
+  },
+};
+
+let plan;
+function prepare(times, live) {
+  T = times; LIVE = live; plan = [];
+  for (const line of T.lines) {
+    let last = plan.at(-1);
+    if (!last || last.name !== line.scene) plan.push(last = { name: line.scene, start: plan.length ? line.start - .3 : 0, at: [] });
+    last.at.push(line.start);
+  }
+  document.querySelector("#cap").style.display = "";
+}
+function draw(t) {
+  const scene = plan.findLast(s => s.start <= t);
+  const line = T.lines.findLast(l => l.start - .05 <= t);
+  const quiet = !line || line.scene !== scene.name || t > line.end + .7;   // a caption never stays on the next scene
+  document.querySelector("#stage").innerHTML = SCENES[scene.name](t, i => scene.at[i]);
+  document.querySelector("#cap").innerHTML = quiet ? "" : `<span>${E(line.text)}</span>`;
+  return document.querySelector("#stage").innerHTML + document.querySelector("#cap").innerHTML;
+}
+</script>
