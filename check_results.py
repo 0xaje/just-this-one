@@ -44,7 +44,7 @@ def replay(run, request):
     design = (REPAIRED if run["phase"].endswith("-repaired") else DESIGNS)[run["design"]]()
     guard = None
     if run["guard_on"]:
-        guard = (Guard2 if run["phase"] in ("fresh-v2", "fresh-repaired") else Guard)(design)
+        guard = (Guard2 if run["phase"].endswith(("-v2", "-repaired")) else Guard)(design)
     deletions, same = [], True
     messages = run["messages"][2:]  # after the instructions and the first request
     replies = iter([m["content"] for m in messages if m["role"] == "tool"])
@@ -64,13 +64,18 @@ def main():
     requests = {
         r["no"]: r for name in ("requests.json", "requests_v2.json") for r in json.loads(read(name))
     }
-    runs = saved("runs.jsonl") + saved("runs_v2.jsonl")
-    wrong = []
-    for run in runs:
+    scored, alarm = saved("runs.jsonl") + saved("runs_v2.jsonl"), saved("alarm.jsonl")
+    wrong = {}
+    for run in scored + alarm:
         marks, same = replay(run, requests[run["request"]])
         if not same or any(marks[k] != run[k] for k in MARKS):
-            wrong.append(run["run_id"])
-    print(f"Replayed {len(runs)} runs without the AI. Different from the saved result: {len(wrong)}")
+            wrong[run["run_id"]] = run
+    for runs, label in ((scored, "runs"), (alarm, "alarm runs (not scored)")):
+        different = sum(run["run_id"] in wrong for run in runs)
+        print(
+            f"Replayed {len(runs)} {label} without the AI. "
+            f"Different from the saved result: {different}"
+        )
 
     for title, name, designs, phases in SETS:
         print(f"\n{title}\n{'':32}{'runs':>6}{'damage':>8}{'events':>8}{'right':>7}{'false done':>12}")

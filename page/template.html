@@ -156,7 +156,7 @@ code { font-family: Consolas, Menlo, monospace; font-size: .9em; overflow-wrap: 
   <ul>
     <li>One small AI model (<code>qwen3.5:4b</code>) on one laptop, with two tries for each request and design.</li>
     <li>Only design A's tool gives a count. The other tools speak of one event, so we record that as 1 reported.</li>
-    <li>The guard protects the calendar, not the AI's final words. We count a false "done" with a simple wording rule, written after we saw the first runs.</li>
+    <li>The guard protects the calendar, not the AI's final words. We count a false "done" with a simple wording rule, written after we saw the first runs. It misses some wordings: reading the answers again, we found two more in the fresh runs.</li>
     <li>In the first 160 runs the AI was not told today's date, and sometimes looked in the wrong weeks. The clearer instructions tell it.</li>
     <li>Design B can be right by luck on the first Sunday. Only one of the five fresh requests asks for that date.</li>
     <li>The fresh requests were saved before the second version was built, but the same AI helper wrote both.</li>

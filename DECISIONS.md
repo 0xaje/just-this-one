@@ -49,3 +49,13 @@ Locked with no change after 10 unscored practice requests. The AI searching 2023
 - **The clearer instructions did not finish more jobs** (7 of 30 against 9 of 30 for version 1 on designs A, B and C). We report that, and do not present them as a fix.
 - **The page shows practice runs for the repaired tools.** The visitor's request was used for practice, so it could not be scored again. The page labels these runs as practice. All four repaired practice runs on that request were right; the page shows seed 3 for each design.
 - **The laptop lost mains power from about 22:33 to 22:37 on 25 December**, during the repaired-tool runs. Results are not affected, but their seconds are a rough guide.
+
+## The Sentry alarm (26 December 2026, written before any alarm run)
+
+- **Rule:** a Sentry metric monitor called "Calls are vanishing from the calendar". It takes the average of `calendar.damage` on the agent spans over 10 minutes. Above 0, Sentry opens a high-priority issue. At 0, Sentry resolves it.
+- **Test:** `alarm_demo.py` runs requests 1, 2 and 5 on designs A, B and C with no guard, then the same with version 2 and the repaired tools. Seed 11, nine runs each.
+- **Not scored:** these requests were seen before. The runs go to `results/alarm.jsonl`, have their own releases in Sentry, and are not added to the 340 scored runs.
+- **Honest limit:** the test changes the guard, the instructions and the tools together. It shows that the alarm works, not which fix did what.
+- We report what the alarm does, even if it does not open or close.
+- **What happened:** all nine broken runs did damage, 45 events in all. The issue opened at 00:59 UTC, about 8 minutes after the first damaging run ended. The nine repaired runs did no damage and eight were exactly right. Sentry marked the issue "Back to baseline" after 17 minutes.
+- **The false "done" rule misses some answers.** One repaired run ended with "I deleted the call" when nothing was removed, and the rule only knows "I've deleted" and "I have deleted". Reading every answer again found two more in the scored runs: `fresh-v2-12-A-1` and `fresh-v2-12-C-2`. The code is locked, so the counts stay as they are and we say that they are a minimum.

@@ -37,6 +37,7 @@ Here is what each part of Sentry did in this project:
 | **Custom fields on the agent span** | One search, `calendar.damage` above 0, finds every run that hurt the calendar |
 | **Releases** | Each version of the helper is a release, so one table says which fix worked |
 | **Issues** | A warning each time the AI says "done" and nothing was removed. It needs no answer key, so a real app could use it |
+| **Monitors** | An alarm on `calendar.damage` opened an issue while the broken tools ran, and closed it by itself after the repaired tools took over |
 | **Conversations** | When the guard asks Tolu a question, his answer starts a new trace. Sentry keeps both together |
 | **Token counts** | One run tried the same blocked delete again and again: 6,885 tokens in, and no answer |
 
@@ -75,6 +76,19 @@ Sentry counts the same 23, 11, 9 and 7, grouped by release:
 
 ![A Sentry table grouped by release: v2-repaired-tools 23, before 11, after 9, v2 7](docs/screenshots/6-exactly-right-by-version.jpg)
 
+## The alarm that opens and closes by itself
+
+A Sentry monitor watches the average of `calendar.damage` over 10 minutes. Above 0, it opens an issue. I wrote the rule down before the test, then ran 18 extra runs that are not in the scores:
+
+| Runs | Damage | Exactly right | Sentry |
+| --- | ---: | ---: | --- |
+| 9 with the broken tools, no guard | 9 | 0 | Opened an issue about 8 minutes after the first damage |
+| 9 with the guard and repaired tools | 0 | 8 | Closed it by itself, 17 minutes after it opened |
+
+![The Sentry issue "Calls are vanishing from the calendar", marked Resolved and Back to baseline](docs/screenshots/8-alarm-back-to-baseline.jpg)
+
+The alarm must know what the user asked for. A test knows that. A live app often does not, so there the "said done, nothing removed" warning is the better start.
+
 ## Check the numbers yourself
 
 You need only Python for this. No AI, no Sentry account, no packages, no internet:
@@ -87,6 +101,7 @@ It takes every tool call the AI made, runs it again on a fresh calendar with the
 
 ```text
 Replayed 340 runs without the AI. Different from the saved result: 0
+Replayed 18 alarm runs (not scored) without the AI. Different from the saved result: 0
 ```
 
 All runs are in [`results/`](results), including every failure. Each one keeps its Sentry trace ID.
@@ -137,6 +152,7 @@ The scored runs are `before`, `after`, `unseen` and `fresh`. Finished runs are s
 | [`marking.py`](marking.py) | Decides damage and fault with plain code. No AI marks anything |
 | [`requests.json`](requests.json), [`requests_v2.json`](requests_v2.json) | The 13 requests, and the dates each one allows to change |
 | [`check_results.py`](check_results.py) | Replays and marks all 340 runs again |
+| [`alarm_demo.py`](alarm_demo.py) | The 18 unscored runs for the Sentry alarm |
 | [`build_page.py`](build_page.py) | Builds the page and the picture above from the saved results |
 | [`DECISIONS.md`](DECISIONS.md), [`PREDICTIONS.md`](PREDICTIONS.md) | Choices made on the way, and my guesses before the first run |
 
@@ -146,6 +162,7 @@ The scored runs are `before`, `after`, `unseen` and `fresh`. Finished runs are s
 - The repaired tools still failed 7 of 30 jobs. Twice the AI said it had removed a call when it had not. The receipt under its answer said so.
 - The repairs for B and C follow their projects' own fixes. A's real fix does not add a way to remove one date, so that part is mine. A still got only 5 of 10.
 - I designed the second version after reading the first 160 runs. The fresh requests were saved before its code, but the AI that helped me write the code also wrote them.
+- The false "done" warning uses a simple wording rule and misses some answers, such as "I deleted the call". I know of two in the scored runs and one in the alarm runs. The receipt was right each time.
 - The guard needs a way to try a delete first. Many real tools do not offer one.
 - This repository is a clean copy made after the runs. The short code IDs inside the results point to my private history.
 
