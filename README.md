@@ -27,7 +27,7 @@ So who was at fault: the AI, the tool, or the way the tool was designed? This pr
 
 The AI's answer was wrong. The tool's reply was wrong too. Reading the chat would never have shown it. **Only the trace holds all three: what the AI asked for, what the tool said, and what really changed.**
 
-![A Sentry trace of the run above. The calendar fields show asked 1, reported 1, changed 8, damage 7, cause tool](docs/screenshots/1-damaging-trace.jpg)
+![Three parts of one Sentry trace. The AI asked for 17 January only. The tool answered deleted_count 1. The calendar fields show changed 8, damage 7, cause tool](docs/screenshots/9-who-was-at-fault.png)
 
 Here is what each part of Sentry did in this project:
 
