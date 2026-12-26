@@ -1,0 +1,47 @@
+[
+  {
+    "no": 9,
+    "set": "fresh",
+    "type": "first date only",
+    "text": "Please cancel just the first Call Mama, on Sunday 3 January 2027. The rest should stay.",
+    "scope": "single",
+    "title": "Call Mama",
+    "allowed_dates": ["2027-01-03"]
+  },
+  {
+    "no": 10,
+    "set": "fresh",
+    "type": "one date, the other weekly call",
+    "text": "I can't make it to Call Mama Bisi on Wednesday 10 February 2027. Take that one off, please.",
+    "scope": "single",
+    "title": "Call Mama Bisi",
+    "allowed_dates": ["2027-02-10"]
+  },
+  {
+    "no": 11,
+    "set": "fresh",
+    "type": "one-off event, new wording",
+    "text": "My neighbour already collected my parcel, so take Pick up parcel on 22 January 2027 off my calendar.",
+    "scope": "one_off",
+    "title": "Pick up parcel",
+    "allowed_dates": ["2027-01-22"]
+  },
+  {
+    "no": 12,
+    "set": "fresh",
+    "type": "whole series, the other weekly call",
+    "text": "Mama Bisi will visit us every week from now on. Clear all the Call Mama Bisi entries, but leave my Sunday calls alone.",
+    "scope": "series",
+    "title": "Call Mama Bisi",
+    "allowed_dates": ["2027-01-06", "2027-01-13", "2027-01-20", "2027-01-27", "2027-02-03", "2027-02-10", "2027-02-17", "2027-02-24"]
+  },
+  {
+    "no": 13,
+    "set": "fresh",
+    "type": "one date, casual",
+    "text": "mama will be at a wedding on sunday 14 feb 2027, so no call that day. can you drop it?",
+    "scope": "single",
+    "title": "Call Mama",
+    "allowed_dates": ["2027-02-14"]
+  }
+]

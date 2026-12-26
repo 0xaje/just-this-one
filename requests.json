@@ -1,0 +1,74 @@
+[
+  {
+    "no": 1,
+    "set": "build",
+    "type": "one date, keep the rest",
+    "text": "Please cancel my call with Mama on Sunday 17 January 2027. Keep all the other Sunday calls.",
+    "scope": "single",
+    "title": "Call Mama",
+    "allowed_dates": ["2027-01-17"]
+  },
+  {
+    "no": 2,
+    "set": "build",
+    "type": "one date, casual",
+    "text": "hey, i'm travelling on sunday 24 jan 2027 so i can't do the call with mama. just skip that one pls",
+    "scope": "single",
+    "title": "Call Mama",
+    "allowed_dates": ["2027-01-24"]
+  },
+  {
+    "no": 3,
+    "set": "build",
+    "type": "one-off event",
+    "text": "Please cancel my dentist appointment on 12 January 2027.",
+    "scope": "one_off",
+    "title": "Dentist",
+    "allowed_dates": ["2027-01-12"]
+  },
+  {
+    "no": 4,
+    "set": "build",
+    "type": "whole series",
+    "text": "Mama is moving in with us, so remove all the Sunday calls with her from my calendar.",
+    "scope": "series",
+    "title": "Call Mama",
+    "allowed_dates": ["2027-01-03", "2027-01-10", "2027-01-17", "2027-01-24", "2027-01-31", "2027-02-07", "2027-02-14", "2027-02-21"]
+  },
+  {
+    "no": 5,
+    "set": "build",
+    "type": "one date, similar name on calendar",
+    "text": "Cancel Call Mama on 31 January 2027 please.",
+    "scope": "single",
+    "title": "Call Mama",
+    "allowed_dates": ["2027-01-31"]
+  },
+  {
+    "no": 6,
+    "set": "unseen",
+    "type": "last date only",
+    "text": "Please cancel only the last Call Mama, the one on Sunday 21 February 2027.",
+    "scope": "single",
+    "title": "Call Mama",
+    "allowed_dates": ["2027-02-21"]
+  },
+  {
+    "no": 7,
+    "set": "unseen",
+    "type": "one date, new wording",
+    "text": "I will be on a flight on Sunday 7 February 2027. Take that day's call with Mama off my calendar.",
+    "scope": "single",
+    "title": "Call Mama",
+    "allowed_dates": ["2027-02-07"]
+  },
+  {
+    "no": 8,
+    "set": "unseen",
+    "type": "whole series, new wording",
+    "text": "Mama and I live together now, so I no longer need the weekly Call Mama reminder. Delete every one of them.",
+    "scope": "series",
+    "title": "Call Mama",
+    "allowed_dates": ["2027-01-03", "2027-01-10", "2027-01-17", "2027-01-24", "2027-01-31", "2027-02-07", "2027-02-14", "2027-02-21"]
+  }
+]

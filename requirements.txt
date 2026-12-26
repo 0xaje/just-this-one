@@ -1,0 +1,3 @@
+requests
+python-dotenv
+sentry-sdk>=3.0.0,<4
